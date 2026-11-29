@@ -644,15 +644,23 @@ const button=document.querySelector('#cashoutPage .primary');
 const overlay=document.getElementById("actionOverlay");
 const title=document.getElementById("actionOverlayTitle");
 const message=document.getElementById("actionOverlayText");
+const method=document.getElementById("operator").value.trim();
+const number=document.getElementById("cashoutNumber").value.trim();
+const amount=document.getElementById("cashoutAmount").value.trim();
+const pin=document.getElementById("cashoutPin").value.trim();
+if(!method){alert("Cash Out Method নির্বাচন করুন");document.getElementById("operator").focus();return}
+if(!number){alert("Cash Out Number লিখুন");document.getElementById("cashoutNumber").focus();return}
+if(!amount||Number(amount)<=0){alert("সঠিক Amount লিখুন");document.getElementById("cashoutAmount").focus();return}
+if(!/^\\d{4}$/.test(pin)){alert("৪ সংখ্যার সঠিক PIN লিখুন");document.getElementById("cashoutPin").focus();return}
 if(button.disabled)return;
 button.disabled=true;
 button.textContent="প্রসেস হচ্ছে...";
 try{
  const result=await api("/cashout","POST",{
-  operator:document.getElementById("operator").value,
-  number:document.getElementById("cashoutNumber").value,
-  amount:document.getElementById("cashoutAmount").value,
-  pin:document.getElementById("cashoutPin").value
+  operator:method,
+  number,
+  amount,
+  pin
  });
  title.textContent="আপনার Cash Out প্রসেস করা হচ্ছে";
  message.textContent="অনুগ্রহ করে অপেক্ষা করুন...";
@@ -737,7 +745,7 @@ document.getElementById("notificationList").innerHTML=items.map(x=>`
 }catch(e){}
 }
 
-async function showTransactionInvoice(id){try{const r=await api("/transaction/"+id);const x=r.invoice;document.getElementById("invoiceModalText").textContent="Invoice No: SP-"+x.id+"\nName: "+x.name+"\nMobile: "+x.mobile+"\nTransaction: "+x.type+"\nAmount: "+Number(x.amount).toFixed(2)+" ৳"+(x.operator?"\nOperator: "+x.operator:"")+(x.number?"\nCash Out Number: "+x.number:"")+"\nDescription: "+x.description+"\nStatus: "+x.status+"\nDate: "+x.date;document.getElementById("invoiceModal").classList.remove("hidden")}catch(e){alert(e.message)}}
+async async function showTransactionInvoice(id){try{const r=await api("/transaction/"+id);const x=r.invoice;document.getElementById("invoiceModalText").textContent="SMARTPAY — TRANSACTION INVOICE\\n================================\\nInvoice No: SP-"+x.id+"\\nName: "+x.name+"\\nMobile: "+x.mobile+"\\nTransaction: "+String(x.type).toUpperCase()+"\\n"+(x.operator?"Cash Out Method: "+x.operator+"\\n":"")+(x.number?"Cash Out Number: "+x.number+"\\n":"")+"Amount: "+Number(x.amount).toFixed(2)+" ৳\\nStatus: "+String(x.status).toUpperCase()+"\\nDate: "+x.date+"\\n================================\\nThank you for using SmartPay"}catch(e){alert(e.message)}}
 function closeInvoice(){document.getElementById("invoiceModal").classList.add("hidden")}
 async function copyCashoutNumber(btn){const v=btn.dataset.num;try{await navigator.clipboard.writeText(v);alert("Number copied")}catch(e){alert("Copy failed")}}
 async function resetUserPin(id){const field=document.getElementById("resetPin"+id);try{await api("/admin/pin-reset/"+id,"POST",{pin:field.value});field.value="";alert("PIN reset successful")}catch(e){alert(e.message)}}
@@ -810,16 +818,19 @@ ${u.status==="deactivated"?`<button class="primary success" onclick="reactivateU
 
 const requests=await api("/admin/cashouts");
 document.getElementById("cashoutRequests").innerHTML=requests.map(r=>`
-<div class="item">
-<b>${r.mobile}</b> • ${r.amount} ৳
-<div class="muted">${r.description} • ${r.status}</div>
+<div class="item invoice-click" onclick="showTransactionInvoice(${r.id})" style="border:1px solid #dce8fa;border-radius:14px;padding:14px;margin:10px 0">
+<div class="row"><b>🧾 Invoice No: SP-${r.id}</b><b>${Number(r.amount).toFixed(2)} ৳</b></div>
+<div style="margin-top:8px"><b>${r.name||"Customer"}</b> • ${r.mobile}</div>
+<div class="muted">Cash Out Method: <b>${r.operator||"N/A"}</b></div>
 <div class="row"><span>Cash Out Number: <b>${r.number||"N/A"}</b></span><button class="copy-btn" data-num="${r.number||""}" onclick="event.stopPropagation();copyCashoutNumber(this)">Copy</button></div>
+<div class="muted">Date: ${r.date} • Status: <b>${r.status}</b></div>
 ${r.status==="pending"?`
-<div class="grid">
+<div class="grid" style="margin-top:10px" onclick="event.stopPropagation()">
 <button class="primary success" onclick="cashoutDecision(${r.id},'approve')">Approve</button>
 <button class="primary danger" onclick="cashoutDecision(${r.id},'reject')">Reject</button>
 </div>`:""}
-</div>`).join("");
+<div class="muted" style="text-align:right;margin-top:6px">ইনভয়েস দেখতে এখানে ক্লিক করুন</div>
+</div>`).join("")||"No Cash Out Requests";
 }catch(e){}
 }
 
