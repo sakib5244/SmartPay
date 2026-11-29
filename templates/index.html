@@ -279,6 +279,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <div class="grid">
 <div class="action" onclick="openPage('cashinPage')" id="cashinAction">💰 Cash In</div>
 <div class="action" onclick="openPage('cashoutPage')">💸 Cash Out</div>
+<div class="action hidden" onclick="openPage('sendMoneyPage')" id="sendMoneyAction">📤 Send Money</div>
 </div>
 </div>
 
@@ -319,6 +320,20 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
  <pre id="cashoutInvoiceText"></pre>
  <button class="secondary" onclick="window.print()">Print Invoice</button>
 </div>
+</div>
+</div>
+
+<!-- SEND MONEY -->
+<div id="sendMoneyPage" class="page hidden">
+<div class="card">
+<h2>📤 Send Money</h2>
+<input id="sendMoneyMobile" inputmode="tel" placeholder="Receiver Account Number" onblur="lookupSendMoneyRecipient()" oninput="clearSendMoneyRecipient()">
+<div id="sendMoneyRecipientName" class="item muted">Account holder name will appear here</div>
+<input id="sendMoneyAmount" type="number" min="0.01" step="0.01" placeholder="Amount (৳)">
+<input id="sendMoneyPin" type="password" inputmode="numeric" maxlength="4" placeholder="Your 4 Digit PIN">
+<button class="primary" id="sendMoneyButton" onclick="sendMoney()">Confirm Send Money</button>
+<div class="muted">শুধুমাত্র অনুমোদিত SmartPay Customer অ্যাকাউন্টে টাকা পাঠানো যাবে।</div>
+<div id="sendMoneyReceipt" class="hidden item"></div>
 </div>
 </div>
 
@@ -611,6 +626,7 @@ document.getElementById("userRole").textContent=user.role;
 document.getElementById("balance").textContent=Number(user.balance).toFixed(2);
 
 document.getElementById("cashinAction").classList.toggle("hidden",user.role!=="agent");
+document.getElementById("sendMoneyAction").classList.toggle("hidden",user.role!=="customer");
 document.getElementById("workForm").classList.toggle("hidden",user.role!=="agent");
 document.getElementById("navAdmin").classList.toggle("hidden",user.role!=="admin");
 
@@ -645,6 +661,46 @@ amount:document.getElementById("cashinAmount").value
 alert("Cash In successful");
 refresh();
 }catch(e){alert(e.message)}
+}
+
+let sendMoneyRecipient=null;
+function clearSendMoneyRecipient(){
+ sendMoneyRecipient=null;
+ document.getElementById("sendMoneyRecipientName").textContent="";
+ document.getElementById("sendMoneyReceipt").classList.add("hidden");
+}
+async function lookupSendMoneyRecipient(){
+ const mobile=document.getElementById("sendMoneyMobile").value.trim();
+ const box=document.getElementById("sendMoneyRecipientName");
+ sendMoneyRecipient=null;
+ if(!mobile){box.textContent="";return}
+ box.textContent=lang==="bn"?"অ্যাকাউন্ট খোঁজা হচ্ছে...":"Looking up account...";
+ try{
+  const c=await api("/recipient/"+encodeURIComponent(mobile));
+  sendMoneyRecipient=c;
+  box.textContent=(lang==="bn"?"প্রাপকের নাম: ":"Receiver Name: ")+c.name;
+ }catch(e){box.textContent=e.message}
+}
+async function sendMoney(){
+ const mobile=document.getElementById("sendMoneyMobile").value.trim();
+ const amount=document.getElementById("sendMoneyAmount").value.trim();
+ const pin=document.getElementById("sendMoneyPin").value.trim();
+ const button=document.getElementById("sendMoneyButton");
+ if(!sendMoneyRecipient||sendMoneyRecipient.mobile!==mobile){alert("আগে সঠিক Account Number দিয়ে প্রাপকের নাম যাচাই করুন");return}
+ if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){alert("সঠিক Amount লিখুন");return}
+ if(!/^\\d{4}$/.test(pin)){alert("আপনার ৪ সংখ্যার সঠিক PIN লিখুন");return}
+ if(button.disabled)return;
+ button.disabled=true;button.textContent=lang==="bn"?"পাঠানো হচ্ছে...":"Sending...";
+ try{
+  const result=await api("/send-money","POST",{mobile,amount,pin});
+  const receipt=document.getElementById("sendMoneyReceipt");
+  receipt.textContent="সফলভাবে টাকা পাঠানো হয়েছে। Invoice: SP-"+result.invoice.id+" | প্রাপক: "+result.invoice.receiver_name+" ("+result.invoice.receiver_mobile+") | Amount: "+Number(result.invoice.amount).toFixed(2)+" ৳";
+  receipt.classList.remove("hidden");
+  document.getElementById("sendMoneyPin").value="";
+  document.getElementById("sendMoneyAmount").value="";
+  await refresh();
+ }catch(e){alert(e.message)}
+ finally{button.disabled=false;button.textContent=lang==="bn"?"টাকা পাঠান":"Confirm Send Money"}
 }
 
 async function cashout(){
