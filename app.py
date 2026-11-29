@@ -202,12 +202,18 @@ def cashin():
 @app.post('/api/cashout')
 @login_required
 def cashout():
- d=request.get_json(silent=True) or {};u=current();v=d.get('amount');pin=str(d.get('pin',''))
+ d=request.get_json(silent=True) or {};u=current()
+ method=str(d.get('operator','')).strip();number=str(d.get('number','')).strip()
+ v=d.get('amount');pin=str(d.get('pin','')).strip()
+ if not method:return jsonify(error='Cash Out Method নির্বাচন করুন'),400
+ if not number:return jsonify(error='Cash Out Number লিখুন'),400
+ if not amount_ok(v):return jsonify(error='সঠিক Amount লিখুন'),400
+ if len(pin)!=4 or not pin.isdigit():return jsonify(error='৪ সংখ্যার সঠিক PIN লিখুন'),400
+ if not Operator.query.filter_by(name=method,active=True).first():return jsonify(error='Invalid Cash Out Method'),400
  if not check_password_hash(u.pin_hash,pin):return jsonify(error='Incorrect PIN'),401
- if not amount_ok(v):return jsonify(error='Invalid amount'),400
  v=float(v)
  if u.balance<v:return jsonify(error='Insufficient balance'),400
- u.balance-=v;t=Transaction(user_id=u.id,actor_id=u.id,type='cashout',amount=v,status='pending',description=f"{d.get('operator','')} | {d.get('number','')}");db.session.add(t);db.session.flush()
+ u.balance-=v;t=Transaction(user_id=u.id,actor_id=u.id,type='cashout',amount=v,status='pending',description=f"{method} | {number}");db.session.add(t);db.session.flush()
  for a in User.query.filter_by(role='admin'):notify(a.id,'Cash Out Request',f'{u.mobile} requested {v}')
  notify(u.id,'Cash Out Pending','Request submitted');db.session.commit();return jsonify(message='Cash Out request submitted',invoice={'id':t.id,'amount':round(v,2),'operator':str(d.get('operator','')),'number':str(d.get('number','')),'date':t.created_at.strftime('%Y-%m-%d %H:%M:%S'),'status':t.status,'mobile':u.mobile,'name':u.name})
 @app.get('/api/admin/cashouts')
