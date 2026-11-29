@@ -651,7 +651,7 @@ const pin=document.getElementById("cashoutPin").value.trim();
 if(!method){alert("Cash Out Method নির্বাচন করুন");document.getElementById("operator").focus();return}
 if(!number){alert("Cash Out Number লিখুন");document.getElementById("cashoutNumber").focus();return}
 if(!amount||Number(amount)<=0){alert("সঠিক Amount লিখুন");document.getElementById("cashoutAmount").focus();return}
-if(!/^\\d{4}$/.test(pin)){alert("৪ সংখ্যার সঠিক PIN লিখুন");document.getElementById("cashoutPin").focus();return}
+if(!/^\d{4}$/.test(pin)){alert("৪ সংখ্যার সঠিক PIN লিখুন");document.getElementById("cashoutPin").focus();return}
 if(button.disabled)return;
 button.disabled=true;
 button.textContent="প্রসেস হচ্ছে...";
@@ -745,7 +745,7 @@ document.getElementById("notificationList").innerHTML=items.map(x=>`
 }catch(e){}
 }
 
-async async function showTransactionInvoice(id){try{const r=await api("/transaction/"+id);const x=r.invoice;document.getElementById("invoiceModalText").textContent="SMARTPAY — TRANSACTION INVOICE\\n================================\\nInvoice No: SP-"+x.id+"\\nName: "+x.name+"\\nMobile: "+x.mobile+"\\nTransaction: "+String(x.type).toUpperCase()+"\\n"+(x.operator?"Cash Out Method: "+x.operator+"\\n":"")+(x.number?"Cash Out Number: "+x.number+"\\n":"")+"Amount: "+Number(x.amount).toFixed(2)+" ৳\\nStatus: "+String(x.status).toUpperCase()+"\\nDate: "+x.date+"\\n================================\\nThank you for using SmartPay"}catch(e){alert(e.message)}}
+async function showTransactionInvoice(id){try{const r=await api("/transaction/"+id);const x=r.invoice;document.getElementById("invoiceModalText").textContent="SMARTPAY — TRANSACTION INVOICE\n================================\nInvoice No: SP-"+x.id+"\nName: "+x.name+"\nMobile: "+x.mobile+"\nTransaction: "+String(x.type).toUpperCase()+"\n"+(x.operator?"Cash Out Method: "+x.operator+"\n":"")+(x.number?"Cash Out Number: "+x.number+"\n":"")+"Amount: "+Number(x.amount).toFixed(2)+" ৳\nStatus: "+String(x.status).toUpperCase()+"\nDate: "+x.date+"\n================================\nThank you for using SmartPay"}catch(e){alert(e.message)}}
 function closeInvoice(){document.getElementById("invoiceModal").classList.add("hidden")}
 async function copyCashoutNumber(btn){const v=btn.dataset.num;try{await navigator.clipboard.writeText(v);alert("Number copied")}catch(e){alert("Copy failed")}}
 async function resetUserPin(id){const field=document.getElementById("resetPin"+id);try{await api("/admin/pin-reset/"+id,"POST",{pin:field.value});field.value="";alert("PIN reset successful")}catch(e){alert(e.message)}}
