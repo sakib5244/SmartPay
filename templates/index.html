@@ -325,7 +325,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <!-- WORK -->
 <div id="workPage" class="page hidden">
 <div class="card">
-<h2>📋 Work List — Weekly Calendar</h2>
+<h2>📋 Work List — Weekly Income</h2>
 <div id="workForm" class="hidden">
 <input id="workMobile" placeholder="Customer Account Number" onblur="lookupWorkCustomer()">
 <div id="workCustomerName" class="item muted">Customer name will appear here</div>
@@ -333,12 +333,12 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <input id="workDescription" placeholder="Description">
 <button class="primary" onclick="addWork()">Add Work</button>
 </div>
-<div class="grid" style="margin-top:14px">
-<div><label for="workWeekFilter">Select Week</label><input id="workWeekFilter" type="week" onchange="changeWorkWeek()"></div>
-<div><label for="workMonthFilter">Calendar Month</label><input id="workMonthFilter" type="month" onchange="renderWorkCalendar()"></div>
+<div style="margin-top:14px">
+<label for="workWeekFilter">সপ্তাহ নির্বাচন করুন</label>
+<select id="workWeekFilter" onchange="renderFilteredWork()"><option value="">Loading weeks...</option></select>
 </div>
-<div id="workCalendar" class="item" style="margin-top:12px"></div>
-<div class="row" style="margin-top:12px"><b id="workSelectedTitle">Selected Week</b><button class="secondary" style="width:auto" onclick="clearWorkDateFilter()">Show Whole Week</button></div>
+<div id="workSelectedTitle" class="item" style="margin-top:12px;font-weight:700">Selected Week</div>
+<div id="workWeeklySummary"></div>
 <div id="workEntries"></div>
 </div>
 </div>
@@ -712,7 +712,7 @@ refresh();
 }
 
 let allWorkItems=[];
-let selectedWorkDate="";
+let selectedWorkWeek="";
 function isoWeekKey(date){
 const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
 const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);
@@ -726,51 +726,74 @@ const jan4=new Date(year,0,4),day=jan4.getDay()||7;
 const monday=new Date(year,0,4-(day-1)+(week-1)*7);monday.setHours(0,0,0,0);return monday;
 }
 function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function changeWorkWeek(){
-const key=document.getElementById("workWeekFilter").value;
-if(!key)return;
-const monday=mondayOfISOWeek(key);
-document.getElementById("workMonthFilter").value=key.slice(0,4)+"-"+String(monday.getMonth()+1).padStart(2,"0");
-selectedWorkDate="";
-renderWorkCalendar();renderFilteredWork();
+function ordinalWeek(n){
+const mod10=n%10,mod100=n%100;
+if(mod10===1&&mod100!==11)return n+"st Week";
+if(mod10===2&&mod100!==12)return n+"nd Week";
+if(mod10===3&&mod100!==13)return n+"rd Week";
+return n+"th Week";
 }
-function clearWorkDateFilter(){selectedWorkDate="";renderFilteredWork()}
-function renderWorkCalendar(){
-const monthValue=document.getElementById("workMonthFilter").value;
-if(!monthValue)return;
-const [year,month]=monthValue.split("-").map(Number);
-const first=new Date(year,month-1,1),startDay=first.getDay(),days=new Date(year,month,0).getDate();
-const counts={};allWorkItems.forEach(x=>{if(x.date)counts[x.date]=(counts[x.date]||0)+1});
-let html='<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center">';
-["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>html+='<b class="muted">'+d+'</b>');
-for(let i=0;i<startDay;i++)html+='<span></span>';
-for(let day=1;day<=days;day++){
- const key=dateKey(new Date(year,month-1,day)),count=counts[key]||0;
- const active=selectedWorkDate===key;
- html+='<button type="button" class="'+(active?'primary':'secondary')+'" style="padding:8px 2px;min-width:0;font-size:12px" onclick="selectWorkDate(\''+key+'\')">'+day+(count?'<br><small>● '+count+'</small>':'')+'</button>';
+function formatWorkDate(d){
+return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"});
 }
-html+='</div><div class="muted" style="margin-top:8px">● চিহ্নিত তারিখে কাজ যুক্ত হয়েছে। তারিখে ক্লিক করলে সেই দিনের কাজ দেখাবে।</div>';
-document.getElementById("workCalendar").innerHTML=html;
+function workWeekForItem(x){
+return x.week||(x.date?isoWeekKey(new Date(x.date+"T12:00:00")):"");
 }
-function selectWorkDate(key){selectedWorkDate=key;document.getElementById("workWeekFilter").value=isoWeekKey(new Date(key+"T12:00:00"));renderWorkCalendar();renderFilteredWork()}
+function renderWorkWeekOptions(){
+const select=document.getElementById("workWeekFilter");
+const weeks=[...new Set(allWorkItems.map(workWeekForItem).filter(Boolean))].sort();
+const byYear={};
+weeks.forEach(key=>{
+const year=key.slice(0,4);
+(byYear[year]||(byYear[year]=[])).push(key);
+});
+let html="";
+Object.keys(byYear).sort().reverse().forEach(year=>{
+html+='<optgroup label="'+year+'">';
+byYear[year].forEach((key,index)=>{
+const monday=mondayOfISOWeek(key),sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+const label=ordinalWeek(index+1)+" ("+formatWorkDate(monday)+" - "+formatWorkDate(sunday)+")";
+html+='<option value="'+key+'">'+label+'</option>';
+});
+html+='</optgroup>';
+});
+if(!weeks.length){
+const current=isoWeekKey(new Date());
+const monday=mondayOfISOWeek(current),sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+html='<option value="'+current+'">'+ordinalWeek(1)+' ('+formatWorkDate(monday)+' - '+formatWorkDate(sunday)+')</option>';
+}
+select.innerHTML=html;
+const current=isoWeekKey(new Date());
+selectedWorkWeek=weeks.includes(current)?current:(weeks[weeks.length-1]||current);
+select.value=selectedWorkWeek;
+}
 function renderFilteredWork(){
-const week=document.getElementById("workWeekFilter").value;
-let rows=allWorkItems.filter(x=>!week||x.week===week);
-if(selectedWorkDate)rows=rows.filter(x=>x.date===selectedWorkDate);
-document.getElementById("workSelectedTitle").textContent=selectedWorkDate?("Work on "+selectedWorkDate):("Work List — "+(week||"All Weeks"));
-document.getElementById("workEntries").innerHTML=rows.map(x=>`
-<div class="item"><div class="row"><b>${x.customer_name||x.customer}</b><b>+${x.amount} ৳</b></div>
-<div class="muted">${x.description||""} • ${x.date}</div></div>`).join("")||"এই সপ্তাহ/তারিখে কোনো কাজ পাওয়া যায়নি।";
+const week=document.getElementById("workWeekFilter").value||selectedWorkWeek;
+selectedWorkWeek=week;
+const rows=allWorkItems.filter(x=>workWeekForItem(x)===week).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||a.id-b.id);
+const total=rows.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+const monday=mondayOfISOWeek(week),sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+document.getElementById("workSelectedTitle").textContent=week+" • "+monday.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"})+" - "+formatWorkDate(sunday);
+const grouped={};
+rows.forEach(x=>{const day=x.date||"তারিখ নেই";(grouped[day]||(grouped[day]=[])).push(x)});
+const days=Object.keys(grouped).sort();
+document.getElementById("workWeeklySummary").innerHTML=
+'<div class="grid" style="margin:10px 0">'+
+'<div class="card" style="margin:0"><div class="muted">সপ্তাহের মোট আয়</div><div style="font-size:25px;font-weight:800;color:#0d6efd;margin-top:6px">'+total.toFixed(2)+' ৳</div></div>'+
+'<div class="card" style="margin:0"><div class="muted">মোট কাজ</div><div style="font-size:25px;font-weight:800;margin-top:6px">'+rows.length+'</div></div></div>'+
+(days.length?days.map(day=>{
+const dayRows=grouped[day],dayTotal=dayRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+return '<div class="card" style="margin:10px 0"><div class="row"><b>📅 '+day+'</b><b style="color:#0d6efd">'+dayTotal.toFixed(2)+' ৳</b></div><div class="muted">'+dayRows.length+' টি কাজ</div>'+
+dayRows.map(x=>'<div class="item"><div class="row"><b>'+String(x.customer_name||x.customer||"Customer")+'</b><b>+'+(Number(x.amount)||0).toFixed(2)+' ৳</b></div><div class="muted">'+String(x.description||"")+'</div></div>').join("")+'</div>';
+}).join(""):'<div class="card center muted">এই সপ্তাহে কোনো কাজ পাওয়া যায়নি।</div>');
+document.getElementById("workEntries").innerHTML="";
 }
 async function loadWork(){
 try{
 allWorkItems=await api("/work");
-const weekInput=document.getElementById("workWeekFilter");
-if(!weekInput.value)weekInput.value=isoWeekKey(new Date());
-const monthInput=document.getElementById("workMonthFilter");
-if(!monthInput.value){const d=mondayOfISOWeek(weekInput.value);monthInput.value=weekInput.value.slice(0,4)+"-"+String(d.getMonth()+1).padStart(2,"0")}
-renderWorkCalendar();renderFilteredWork();
-}catch(e){}
+renderWorkWeekOptions();
+renderFilteredWork();
+}catch(e){console.error(e)}
 }
 
 async function loadHistory(){
