@@ -688,7 +688,7 @@ async function sendMoney(){
  const button=document.getElementById("sendMoneyButton");
  if(!sendMoneyRecipient||sendMoneyRecipient.mobile!==mobile){alert("আগে সঠিক Account Number দিয়ে প্রাপকের নাম যাচাই করুন");return}
  if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){alert("সঠিক Amount লিখুন");return}
- if(!/^\\d{4}$/.test(pin)){alert("আপনার ৪ সংখ্যার সঠিক PIN লিখুন");return}
+ if(!/^\d{4}$/.test(pin)){alert("আপনার ৪ সংখ্যার সঠিক PIN লিখুন");return}
  if(button.disabled)return;
  button.disabled=true;button.textContent=lang==="bn"?"পাঠানো হচ্ছে...":"Sending...";
  try{
