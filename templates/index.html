@@ -325,7 +325,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <!-- WORK -->
 <div id="workPage" class="page hidden">
 <div class="card">
-<h2>📋 Work List</h2>
+<h2>📋 Work List — Weekly Calendar</h2>
 <div id="workForm" class="hidden">
 <input id="workMobile" placeholder="Customer Account Number" onblur="lookupWorkCustomer()">
 <div id="workCustomerName" class="item muted">Customer name will appear here</div>
@@ -333,6 +333,12 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <input id="workDescription" placeholder="Description">
 <button class="primary" onclick="addWork()">Add Work</button>
 </div>
+<div class="grid" style="margin-top:14px">
+<div><label for="workWeekFilter">Select Week</label><input id="workWeekFilter" type="week" onchange="changeWorkWeek()"></div>
+<div><label for="workMonthFilter">Calendar Month</label><input id="workMonthFilter" type="month" onchange="renderWorkCalendar()"></div>
+</div>
+<div id="workCalendar" class="item" style="margin-top:12px"></div>
+<div class="row" style="margin-top:12px"><b id="workSelectedTitle">Selected Week</b><button class="secondary" style="width:auto" onclick="clearWorkDateFilter()">Show Whole Week</button></div>
 <div id="workEntries"></div>
 </div>
 </div>
@@ -373,47 +379,48 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <!-- ADMIN -->
 <div id="adminPage" class="page hidden">
 <div class="card">
-<h2>🛡️ Admin Panel</h2>
-<div class="grid" style="margin-bottom:18px">
+<h2>🛡️ Admin Control Panel</h2>
+<div id="adminHomeMenu" class="grid" style="margin-top:16px">
 <button class="primary" onclick="showAdminSection('adminUsersSection')">👥 User Management</button>
+<button class="primary" onclick="showAdminSection('adminAgentSection')">🧑‍💼 Agent Management</button>
+<button class="primary" onclick="showAdminSection('adminBalanceSection')">💳 Balance Manager</button>
 <button class="primary" onclick="showAdminSection('adminPinSection')">🔐 PIN Reset</button>
 <button class="primary" onclick="showAdminSection('adminCashoutSection')">💸 Cash Out Requests</button>
+<button class="primary" onclick="showAdminSection('adminOperatorsSection')">⚙️ Cash Out Methods</button>
 </div>
-<div id="adminUsersSection">
-<h3>Pending Registrations</h3>
-<div id="pendingUsers"></div>
-
-<h3 style="margin-top:20px">Agent Management</h3>
-<input id="agentName" placeholder="Agent Name">
-<input id="agentMobile" placeholder="Agent Mobile">
+<div id="adminUsersSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>👥 User Management — Pending Registrations</h3><div id="pendingUsers"></div>
+</div>
+<div id="adminAgentSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>🧑‍💼 Agent Management</h3>
+<input id="agentName" placeholder="Agent Name"><input id="agentMobile" placeholder="Agent Mobile">
 <input id="agentPin" maxlength="4" placeholder="4 Digit PIN">
 <button class="primary" onclick="createAgent()">Create Agent</button>
-
-<h3 style="margin-top:20px">Balance Manager</h3>
-<input id="balanceMobile" placeholder="User Mobile">
-<input id="balanceAmount" type="number" placeholder="Amount">
-<div class="grid">
-<button class="primary" onclick="manageBalance('add')">Add Balance</button>
-<button class="primary danger" onclick="manageBalance('subtract')">Subtract</button>
 </div>
-
+<div id="adminBalanceSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>💳 Balance Manager</h3>
+<input id="balanceMobile" placeholder="User Mobile"><input id="balanceAmount" type="number" placeholder="Amount">
+<div class="grid"><button class="primary" onclick="manageBalance('add')">Add Balance</button><button class="primary danger" onclick="manageBalance('subtract')">Subtract</button></div>
 </div>
 <div id="adminPinSection" class="hidden">
-<h3>🔐 PIN Reset — Select Account</h3>
-<p class="muted">যে অ্যাকাউন্টের PIN পরিবর্তন করতে চান, তার নতুন ৪ সংখ্যার PIN লিখে Reset করুন।</p>
-<div id="allUsers"></div>
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>🔐 PIN Reset — Select Account</h3><p class="muted">যে অ্যাকাউন্টের PIN পরিবর্তন করতে চান, তার নতুন ৪ সংখ্যার PIN লিখে Reset করুন।</p><div id="allUsers"></div>
 </div>
 <div id="adminCashoutSection" class="hidden">
-<h3>💸 Cash Out Requests</h3>
-<p class="muted">গ্রাহকদের Cash Out অনুরোধ এখানে আলাদাভাবে দেখানো হবে।</p>
-<div id="cashoutRequests"></div>
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>💸 Cash Out Requests</h3><p class="muted">প্রতিটি Cash Out অনুরোধের ইনভয়েস, Method ও নম্বর এখানে থাকবে।</p><div id="cashoutRequests"></div>
 </div>
-
-<h3 style="margin-top:20px">Operators</h3>
-<input id="operatorName" placeholder="Operator Name">
-<input id="operatorNumber" placeholder="Operator Number">
-<button class="primary" onclick="addOperator()">Add Operator</button>
+<div id="adminOperatorsSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>⚙️ Cash Out Methods</h3>
+<input id="operatorName" placeholder="Method Name (bKash / Nagad / Other)">
+<input id="operatorNumber" placeholder="Method Number">
+<button class="primary" onclick="addOperator()">➕ Add Cash Out Method</button>
 <div id="operatorAdminList"></div>
+</div>
 </div>
 </div>
 
@@ -703,14 +710,65 @@ refresh();
 }catch(e){alert(e.message)}
 }
 
+let allWorkItems=[];
+let selectedWorkDate="";
+function isoWeekKey(date){
+const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);
+const yearStart=new Date(Date.UTC(d.getUTCFullYear(),0,1));
+const week=Math.ceil((((d-yearStart)/86400000)+1)/7);
+return d.getUTCFullYear()+"-W"+String(week).padStart(2,"0");
+}
+function mondayOfISOWeek(key){
+const parts=key.split("-W"),year=Number(parts[0]),week=Number(parts[1]);
+const jan4=new Date(year,0,4),day=jan4.getDay()||7;
+const monday=new Date(year,0,4-(day-1)+(week-1)*7);monday.setHours(0,0,0,0);return monday;
+}
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function changeWorkWeek(){
+const key=document.getElementById("workWeekFilter").value;
+if(!key)return;
+const monday=mondayOfISOWeek(key);
+document.getElementById("workMonthFilter").value=key.slice(0,4)+"-"+String(monday.getMonth()+1).padStart(2,"0");
+selectedWorkDate="";
+renderWorkCalendar();renderFilteredWork();
+}
+function clearWorkDateFilter(){selectedWorkDate="";renderFilteredWork()}
+function renderWorkCalendar(){
+const monthValue=document.getElementById("workMonthFilter").value;
+if(!monthValue)return;
+const [year,month]=monthValue.split("-").map(Number);
+const first=new Date(year,month-1,1),startDay=first.getDay(),days=new Date(year,month,0).getDate();
+const counts={};allWorkItems.forEach(x=>{if(x.date)counts[x.date]=(counts[x.date]||0)+1});
+let html='<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center">';
+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>html+='<b class="muted">'+d+'</b>');
+for(let i=0;i<startDay;i++)html+='<span></span>';
+for(let day=1;day<=days;day++){
+ const key=dateKey(new Date(year,month-1,day)),count=counts[key]||0;
+ const active=selectedWorkDate===key;
+ html+='<button type="button" class="'+(active?'primary':'secondary')+'" style="padding:8px 2px;min-width:0;font-size:12px" onclick="selectWorkDate(\''+key+'\')">'+day+(count?'<br><small>● '+count+'</small>':'')+'</button>';
+}
+html+='</div><div class="muted" style="margin-top:8px">● চিহ্নিত তারিখে কাজ যুক্ত হয়েছে। তারিখে ক্লিক করলে সেই দিনের কাজ দেখাবে।</div>';
+document.getElementById("workCalendar").innerHTML=html;
+}
+function selectWorkDate(key){selectedWorkDate=key;renderWorkCalendar();renderFilteredWork()}
+function renderFilteredWork(){
+const week=document.getElementById("workWeekFilter").value;
+let rows=allWorkItems.filter(x=>!week||x.week===week);
+if(selectedWorkDate)rows=rows.filter(x=>x.date===selectedWorkDate);
+document.getElementById("workSelectedTitle").textContent=selectedWorkDate?("Work on "+selectedWorkDate):("Work List — "+(week||"All Weeks"));
+document.getElementById("workEntries").innerHTML=rows.map(x=>`
+<div class="item"><div class="row"><b>${x.customer_name||x.customer}</b><b>+${x.amount} ৳</b></div>
+<div class="muted">${x.description||""} • ${x.date}</div></div>`).join("")||"এই সপ্তাহ/তারিখে কোনো কাজ পাওয়া যায়নি।";
+}
 async function loadWork(){
 try{
-const items=await api("/work");
-document.getElementById("workEntries").innerHTML=items.map(x=>`
-<div class="item">
-<div class="row"><b>${x.customer_name||x.customer}</b><b>+${x.amount} ৳</b></div>
-<div class="muted">${x.description||""} • ${x.date}</div>
-</div>`).join("");
+allWorkItems=await api("/work");
+const weekInput=document.getElementById("workWeekFilter");
+if(!weekInput.value)weekInput.value=isoWeekKey(new Date());
+const monthInput=document.getElementById("workMonthFilter");
+if(!monthInput.value){const d=mondayOfISOWeek(weekInput.value);monthInput.value=weekInput.value.slice(0,4)+"-"+String(d.getMonth()+1).padStart(2,"0")}
+renderWorkCalendar();renderFilteredWork();
 }catch(e){}
 }
 
@@ -790,8 +848,13 @@ try{const c=await api("/customer/"+encodeURIComponent(mobile));nameBox.textConte
 catch(e){nameBox.textContent=e.message}
 }
 
+function showAdminHome(){
+document.getElementById("adminHomeMenu").classList.remove("hidden");
+["adminUsersSection","adminAgentSection","adminBalanceSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+}
 function showAdminSection(sectionId){
-["adminUsersSection","adminPinSection","adminCashoutSection"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==sectionId));
+document.getElementById("adminHomeMenu").classList.add("hidden");
+["adminUsersSection","adminAgentSection","adminBalanceSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==sectionId));
 }
 
 async function loadAdmin(){
