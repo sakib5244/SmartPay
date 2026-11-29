@@ -586,6 +586,7 @@ await new Promise(resolve=>setTimeout(resolve,500));
 document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
 document.getElementById("homePage").classList.add("hidden");
 document.getElementById(page).classList.remove("hidden");
+if(page==="adminPage")showAdminHome();
 
 document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
 if(page==="homePage")document.getElementById("navHome").classList.add("active");
@@ -751,7 +752,7 @@ for(let day=1;day<=days;day++){
 html+='</div><div class="muted" style="margin-top:8px">● চিহ্নিত তারিখে কাজ যুক্ত হয়েছে। তারিখে ক্লিক করলে সেই দিনের কাজ দেখাবে।</div>';
 document.getElementById("workCalendar").innerHTML=html;
 }
-function selectWorkDate(key){selectedWorkDate=key;renderWorkCalendar();renderFilteredWork()}
+function selectWorkDate(key){selectedWorkDate=key;document.getElementById("workWeekFilter").value=isoWeekKey(new Date(key+"T12:00:00"));renderWorkCalendar();renderFilteredWork()}
 function renderFilteredWork(){
 const week=document.getElementById("workWeekFilter").value;
 let rows=allWorkItems.filter(x=>!week||x.week===week);
