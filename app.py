@@ -199,6 +199,43 @@ def cashin():
  v=float(v)
  if a.balance<v:return jsonify(error='Agent balance insufficient'),400
  a.balance-=v;c.balance+=v;db.session.add(Transaction(user_id=c.id,actor_id=a.id,type='cashin',amount=v,description=f'Cash In by {a.mobile}'));notify(c.id,'Cash In Successful',f'{v} credited');db.session.commit();return jsonify(message='Cash In successful')
+@app.get('/api/recipient/<mobile>')
+@roles('customer')
+def lookup_send_money_recipient(mobile):
+ sender=current()
+ receiver=User.query.filter_by(mobile=str(mobile).strip(),role='customer',status='approved').first()
+ if not receiver:return jsonify(error='অনুমোদিত Customer Account পাওয়া যায়নি'),404
+ if receiver.id==sender.id:return jsonify(error='নিজের অ্যাকাউন্টে টাকা পাঠানো যাবে না'),400
+ return jsonify(id=receiver.id,name=receiver.name,mobile=receiver.mobile)
+
+@app.post('/api/send-money')
+@roles('customer')
+def send_money():
+ d=request.get_json(silent=True) or {}
+ sender=current()
+ mobile=str(d.get('mobile','')).strip()
+ pin=str(d.get('pin','')).strip()
+ if not mobile:return jsonify(error='প্রাপকের Account Number লিখুন'),400
+ if len(pin)!=4 or not pin.isdigit():return jsonify(error='৪ সংখ্যার সঠিক PIN লিখুন'),400
+ if not check_password_hash(sender.pin_hash,pin):return jsonify(error='ভুল PIN'),401
+ if not amount_ok(d.get('amount')):return jsonify(error='সঠিক Amount লিখুন'),400
+ amount=round(float(d.get('amount')),2)
+ if amount<=0:return jsonify(error='সঠিক Amount লিখুন'),400
+ receiver=User.query.filter_by(mobile=mobile,role='customer',status='approved').with_for_update().first()
+ if not receiver:return jsonify(error='অনুমোদিত Customer Account পাওয়া যায়নি'),404
+ if receiver.id==sender.id:return jsonify(error='নিজের অ্যাকাউন্টে টাকা পাঠানো যাবে না'),400
+ if sender.balance<amount:return jsonify(error='আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই'),400
+ sender.balance=round(sender.balance-amount,2)
+ receiver.balance=round(receiver.balance+amount,2)
+ sent=Transaction(user_id=sender.id,actor_id=sender.id,type='send',amount=amount,description=f'To: {receiver.name} | Account: {receiver.mobile}')
+ received=Transaction(user_id=receiver.id,actor_id=sender.id,type='receive',amount=amount,description=f'From: {sender.name} | Account: {sender.mobile}')
+ db.session.add(sent);db.session.add(received)
+ db.session.flush()
+ notify(sender.id,'Send Money Successful',f'{amount:.2f} টাকা {receiver.name} ({receiver.mobile})-কে পাঠানো হয়েছে। Invoice: SP-{sent.id}')
+ notify(receiver.id,'Money Received',f'{amount:.2f} টাকা {sender.name} ({sender.mobile}) থেকে পেয়েছেন। Invoice: SP-{received.id}')
+ db.session.commit()
+ return jsonify(message='Send Money successful',invoice={'id':sent.id,'amount':amount,'receiver_name':receiver.name,'receiver_mobile':receiver.mobile,'date':sent.created_at.strftime('%Y-%m-%d %H:%M:%S')})
+
 @app.post('/api/cashout')
 @login_required
 def cashout():
