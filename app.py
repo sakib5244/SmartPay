@@ -212,7 +212,7 @@ def lookup_send_money_recipient(mobile):
 @roles('customer')
 def send_money():
  d=request.get_json(silent=True) or {}
- sender=current()
+ sender=User.query.filter_by(id=current().id).with_for_update().first()
  mobile=str(d.get('mobile','')).strip()
  pin=str(d.get('pin','')).strip()
  if not mobile:return jsonify(error='প্রাপকের Account Number লিখুন'),400
