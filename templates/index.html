@@ -1000,6 +1000,25 @@ async function deleteOperator(id){
 try{await api("/admin/operator/"+id+"/delete","POST");refresh()}
 catch(e){alert(e.message)}
 }
+
+async function restoreLoginSession(){
+try{
+const result=await api("/me");
+user=result.user;
+document.getElementById("auth").classList.add("hidden");
+document.getElementById("main").classList.remove("hidden");
+document.getElementById("navigation").classList.remove("hidden");
+await openPage("homePage");
+}catch(e){
+user=null;
+document.getElementById("main").classList.add("hidden");
+document.getElementById("navigation").classList.add("hidden");
+document.getElementById("auth").classList.remove("hidden");
+showLogin();
+}
+}
+window.addEventListener("load",restoreLoginSession);
+
 </script>
 </body>
 </html>
