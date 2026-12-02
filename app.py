@@ -165,6 +165,18 @@ def reactivate(uid):
  db.session.commit()
  return jsonify(message='Account reactivated')
 
+@app.post('/api/admin/deactivate/<int:uid>')
+@roles('admin')
+def admin_deactivate(uid):
+ u=db.session.get(User,uid)
+ if not u:return jsonify(error='User not found'),404
+ if u.role=='admin':return jsonify(error='Admin account cannot be deactivated'),403
+ if u.status!='approved':return jsonify(error='Only approved accounts can be deactivated'),400
+ u.status='deactivated'
+ notify(u.id,'অ্যাকাউন্ট নিষ্ক্রিয়','অ্যাডমিন আপনার অ্যাকাউন্ট সাময়িকভাবে নিষ্ক্রিয় করেছেন।')
+ db.session.commit()
+ return jsonify(message='Account deactivated')
+
 @app.post('/api/admin/reject/<int:uid>')
 @roles('admin')
 def reject(uid):
