@@ -298,6 +298,8 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <button class="primary" onclick="showAdminSection('adminUsersSection')">👥 User Management</button>
 <button class="primary" onclick="showAdminSection('adminAgentSection')">🧑‍💼 Agent Management</button>
 <button class="primary" onclick="showAdminSection('adminBalanceSection')">💳 Balance Manager</button>
+<button class="primary" onclick="showAdminSection('adminAccountBalanceSection')">📊 Account Balance</button>
+<button class="primary" onclick="showAdminSection('adminAccountStatusSection')">🔒 Account Deactivate / Activate</button>
 <button class="primary" onclick="showAdminSection('adminPinSection')">🔐 PIN Reset</button>
 <button class="primary" onclick="showAdminSection('adminCashoutSection')">💸 Cash Out Requests</button>
 <button class="primary" onclick="showAdminSection('adminOperatorsSection')">⚙️ Cash Out Methods</button>
@@ -318,6 +320,17 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <h3>💳 Balance Manager</h3>
 <input id="balanceMobile" placeholder="User Mobile"><input id="balanceAmount" type="number" placeholder="Amount">
 <div class="grid"><button class="primary" onclick="manageBalance('add')">Add Balance</button><button class="primary danger" onclick="manageBalance('subtract')">Subtract</button></div>
+</div>
+<div id="adminAccountBalanceSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>📊 Account Balance — সব অ্যাকাউন্টের ব্যালেন্স</h3>
+<div id="adminAccountBalanceList"></div>
+</div>
+<div id="adminAccountStatusSection" class="hidden">
+<button class="secondary" onclick="showAdminHome()">← Admin Home</button>
+<h3>🔒 Account Deactivate / Activate</h3>
+<p class="muted">Customer বা Agent অ্যাকাউন্ট সাময়িকভাবে বন্ধ বা আবার চালু করতে পারবেন। Admin অ্যাকাউন্ট এখানে পরিবর্তন করা যাবে না।</p>
+<div id="adminAccountStatusList"></div>
 </div>
 <div id="adminPinSection" class="hidden">
 <button class="secondary" onclick="showAdminHome()">← Admin Home</button>
@@ -929,12 +942,12 @@ catch(e){nameBox.textContent=e.message}
 function showAdminHome(){
 document.getElementById("adminHomeControls").classList.remove("hidden");
 document.getElementById("adminHomeMenu").classList.remove("hidden");
-["adminUsersSection","adminAgentSection","adminBalanceSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+["adminUsersSection","adminAgentSection","adminBalanceSection","adminAccountBalanceSection","adminAccountStatusSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 function showAdminSection(sectionId){
 document.getElementById("adminHomeControls").classList.remove("hidden");
 document.getElementById("adminHomeMenu").classList.add("hidden");
-["adminUsersSection","adminAgentSection","adminBalanceSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==sectionId));
+["adminUsersSection","adminAgentSection","adminBalanceSection","adminAccountBalanceSection","adminAccountStatusSection","adminPinSection","adminCashoutSection","adminOperatorsSection"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==sectionId));
 }
 
 async function loadAdmin(){
@@ -950,6 +963,23 @@ document.getElementById("pendingUsers").innerHTML=pending.map(u=>`
 <button class="primary danger" onclick="reject(${u.id})">Reject</button>
 </div>
 </div>`).join("")||"No pending users";
+
+document.getElementById("adminAccountBalanceList").innerHTML=users.filter(u=>u.role!=="admin").map(u=>`
+<div class="item">
+<div class="row"><b>${u.name}</b><b>${Number(u.balance||0).toFixed(2)} ৳</b></div>
+<div class="muted">${u.mobile} • ${u.role} • ${u.status}</div>
+</div>`).join("")||"কোনো Customer বা Agent অ্যাকাউন্ট নেই";
+
+document.getElementById("adminAccountStatusList").innerHTML=users.filter(u=>u.role!=="admin").map(u=>`
+<div class="item">
+<div class="row"><b>${u.name}</b><span class="muted">${u.status}</span></div>
+<div class="muted">${u.mobile} • ${u.role}</div>
+${u.status==="deactivated"
+ ? `<button class="primary success" onclick="reactivateUser(${u.id})">Activate Account</button>`
+ : u.status==="approved"
+ ? `<button class="primary danger" onclick="deactivateUser(${u.id})">Deactivate Account</button>`
+ : `<div class="muted">এই স্ট্যাটাসের অ্যাকাউন্ট Deactivate করা যাবে না</div>`}
+</div>`).join("")||"কোনো Customer বা Agent অ্যাকাউন্ট নেই";
 
 document.getElementById("allUsers").innerHTML=users.map(u=>`
 <div class="item">
@@ -979,6 +1009,12 @@ ${r.status==="pending"?`
 
 async function approve(id){
 try{await api("/admin/approve/"+id,"POST");refresh()}
+catch(e){alert(e.message)}
+}
+
+async function deactivateUser(id){
+if(!confirm(lang==="bn"?"এই অ্যাকাউন্টটি Deactivate করবেন?":"Deactivate this account?"))return;
+try{await api("/admin/deactivate/"+id,"POST");alert(lang==="bn"?"অ্যাকাউন্ট Deactivate হয়েছে":"Account deactivated");await refresh()}
 catch(e){alert(e.message)}
 }
 
