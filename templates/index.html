@@ -443,8 +443,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <input id="newPin" type="password" maxlength="4" placeholder="New PIN">
 <button class="primary" onclick="changePin()">Update PIN</button>
 <button id="deleteAccountBtn" class="primary danger" onclick="deactivateAccount()">🗑️ Delete Account</button>
-<button id="adminLogoutBtn" class="primary danger hidden" onclick="logout()" style="margin-top:12px">🚪 Admin Logout</button>
-<button id="userLogoutBtn" class="primary danger" onclick="logout()" style="margin-top:12px">Logout</button>
+<button id="profileLogoutBtn" class="primary danger" onclick="logout()" style="margin-top:12px;display:block;width:100%">🚪 Logout</button>
 </div>
 </div>
 
@@ -918,10 +917,9 @@ document.getElementById("profileInfo").innerHTML=`
 const deleteButton=document.getElementById("deleteAccountBtn");
 deleteButton.classList.toggle("hidden",user.role==="admin");
 deleteButton.textContent=lang==="bn"?"🗑️ অ্যাকাউন্ট ডিলিট":"🗑️ Delete Account";
-document.getElementById("adminLogoutBtn").classList.toggle("hidden",user.role!=="admin");
-document.getElementById("userLogoutBtn").classList.toggle("hidden",user.role==="admin");
-document.getElementById("adminLogoutBtn").textContent=lang==="bn"?"🚪 অ্যাডমিন লগআউট":"🚪 Admin Logout";
-document.getElementById("userLogoutBtn").textContent=lang==="bn"?"লগআউট":"Logout";
+const logoutButton=document.getElementById("profileLogoutBtn");
+logoutButton.textContent=user.role==="admin"?(lang==="bn"?"🚪 অ্যাডমিন লগআউট":"🚪 Admin Logout"):(lang==="bn"?"🚪 লগআউট":"🚪 Logout");
+logoutButton.style.display="block";
 }
 
 async function changePin(){
