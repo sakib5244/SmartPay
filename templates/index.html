@@ -397,6 +397,10 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <div id="workPage" class="page hidden">
 <div class="card">
 <h2>📋 Work List — Weekly Income</h2>
+<div class="row" style="gap:10px;align-items:center">
+<div id="workLoadStatus" class="muted" style="flex:1">Work List লোড হচ্ছে...</div>
+<button class="secondary" type="button" style="width:auto" onclick="loadWork()">↻ Refresh</button>
+</div>
 <div id="workForm" class="hidden">
 <input id="workMobile" placeholder="Customer Account Number" onblur="lookupWorkCustomer()">
 <div id="workCustomerName" class="item muted">Customer name will appear here</div>
@@ -437,13 +441,14 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <div id="profilePage" class="page hidden">
 <div class="card">
 <h2>👤 Profile</h2>
+<button id="profileLogoutBtn" class="primary danger" onclick="logout()" style="display:flex!important;visibility:visible!important;opacity:1!important;margin:12px 0;width:100%;justify-content:center">🚪 Logout</button>
 <div id="profileInfo"></div>
 <h3 style="margin-top:20px">Change PIN</h3>
 <input id="oldPin" type="password" maxlength="4" placeholder="Current PIN">
 <input id="newPin" type="password" maxlength="4" placeholder="New PIN">
 <button class="primary" onclick="changePin()">Update PIN</button>
 <button id="deleteAccountBtn" class="primary danger" onclick="deactivateAccount()">🗑️ Delete Account</button>
-<button id="profileLogoutBtn" class="primary danger" onclick="logout()" style="margin-top:12px;display:block;width:100%">🚪 Logout</button>
+
 </div>
 </div>
 
@@ -856,11 +861,21 @@ dayRows.map(x=>'<div class="item"><div class="row"><b>'+String(x.customer_name||
 document.getElementById("workEntries").innerHTML="";
 }
 async function loadWork(){
+const status=document.getElementById("workLoadStatus");
+if(status)status.textContent=lang==="bn"?"Work List লোড হচ্ছে...":"Loading Work List...";
 try{
-allWorkItems=await api("/work");
+const result=await api("/work");
+allWorkItems=Array.isArray(result)?result:[];
 renderWorkWeekOptions();
 renderFilteredWork();
-}catch(e){console.error(e)}
+if(status)status.textContent=allWorkItems.length
+?(lang==="bn"?"মোট "+allWorkItems.length+"টি কাজ পাওয়া গেছে":"Loaded "+allWorkItems.length+" work entries")
+:(lang==="bn"?"এখনও কোনো কাজ যোগ করা হয়নি। কাজ যোগ হলে এখানে দেখা যাবে।":"No work entries yet. Work added by this agent will appear here.");
+}catch(e){
+console.error("Work List load failed:",e);
+if(status)status.textContent=(lang==="bn"?"Work List লোড হয়নি: ":"Could not load Work List: ")+(e.message||"Unknown error");
+document.getElementById("workWeeklySummary").innerHTML='<div class="item" style="color:#dc3545">Work List load failed. Press Refresh to try again.</div>';
+}
 }
 
 async function loadHistory(){
