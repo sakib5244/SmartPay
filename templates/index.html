@@ -194,6 +194,66 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 .login-about-rule{display:block;width:44px;height:3px;border-radius:4px;margin:0 auto 10px;background:linear-gradient(90deg,#65e5ff,#ffe28a);opacity:.95}
 @media(max-width:480px){.login-about-bn p{font-size:12px;line-height:1.8}.login-brand-line{font-size:15px}}
 
+
+/* Desktop visibility fix: restore the primary navigation and profile controls */
+@media (min-width: 768px) {
+  .app {
+    width: calc(100% - 220px) !important;
+    max-width: 1440px !important;
+    margin: 0 0 0 220px !important;
+    padding: 24px 32px 115px !important;
+  }
+  #navigation.nav:not(.hidden) {
+    display: flex !important;
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 220px !important;
+    max-width: 220px !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 28px 14px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+    border-radius: 0 !important;
+    z-index: 15000 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  #navigation.nav:not(.hidden) > button {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 52px !important;
+    text-align: left !important;
+    font-size: 15px !important;
+    padding: 14px 12px !important;
+    color: #334155 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  #navigation.nav:not(.hidden) > #navWork,
+  #navigation.nav:not(.hidden) > #navProfile {
+    display: block !important;
+    visibility: visible !important;
+  }
+  #profilePage:not(.hidden) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #profilePage:not(.hidden) > .card,
+  #profileLogoutBtn {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
 </style>
 </head>
 
