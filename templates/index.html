@@ -319,6 +319,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <button class="primary" onclick="showAdminSection('adminAccountBalanceSection')">📊 Account Balance</button>
 <button class="primary" onclick="showAdminSection('adminAccountStatusSection')">🔒 Account Deactivate / Activate</button>
 <button class="primary" onclick="showAdminSection('adminPinSection')">🔐 PIN Reset</button>
+<button class="primary" onclick="openPage('workPage')">📋 Work List</button>
 <button class="primary" onclick="showAdminSection('adminCashoutSection')">💸 Cash Out Requests</button>
 <button class="primary" onclick="showAdminSection('adminOperatorsSection')">⚙️ Cash Out Methods</button>
 </div>
@@ -459,7 +460,7 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <div id="profilePage" class="page hidden">
 <div class="card">
 <h2>👤 Profile</h2>
-<button id="profileLogoutBtn" class="primary danger" onclick="logout()" style="display:flex!important;visibility:visible!important;opacity:1!important;margin:12px 0;width:100%;justify-content:center">🚪 Logout</button>
+<button id="profileLogoutBtn" class="primary danger" type="button" onclick="logout()" style="display:flex!important;visibility:visible!important;opacity:1!important;margin:12px 0 18px;width:100%;min-height:48px;justify-content:center;align-items:center;gap:8px;font-weight:700">🚪 Logout / লগ আউট</button>
 <div id="profileInfo"></div>
 <h3 style="margin-top:20px">Change PIN</h3>
 <input id="oldPin" type="password" maxlength="4" placeholder="Current PIN">
@@ -478,7 +479,6 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 <!-- NAV -->
 <div id="navigation" class="nav hidden">
 <button onclick="openPage('homePage')" id="navHome">🏠<br>Home</button>
-<button onclick="openPage('workPage')" id="navWork">📋<br>Work List</button>
 <button onclick="openPage('historyPage')" id="navHistory">📜<br>History</button>
 <button onclick="openPage('notificationPage')" id="navNotifications">🔔<br><span id="notificationCount"></span></button>
 <button onclick="openPage('profilePage')" id="navProfile">👤<br>Profile</button>
@@ -639,7 +639,6 @@ if(page==="homePage"&&user&&user.role==="admin")showAdminHome();
 
 document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
 if(page==="homePage")document.getElementById("navHome").classList.add("active");
-if(page==="workPage")document.getElementById("navWork").classList.add("active");
 if(page==="historyPage")document.getElementById("navHistory").classList.add("active");
 if(page==="notificationPage")document.getElementById("navNotifications").classList.add("active");
 if(page==="profilePage")document.getElementById("navProfile").classList.add("active");
