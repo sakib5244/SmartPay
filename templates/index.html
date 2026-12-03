@@ -1132,3 +1132,23 @@ window.addEventListener("load",restoreLoginSession);
 </script>
 </body>
 </html>
+
+
+/* Fix: keep the selected page content visible after navigation */
+#main #homePage:not(.hidden),
+#main .page:not(.hidden){
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+#main #homePage:not(.hidden) > .card,
+#main .page:not(.hidden) > .card{
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+#main #profilePage:not(.hidden) #profileLogoutBtn{
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
