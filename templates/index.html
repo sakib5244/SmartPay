@@ -194,6 +194,24 @@ body{background:radial-gradient(circle at 10% 10%,#e0edff 0,transparent 35%),lin
 .login-about-rule{display:block;width:44px;height:3px;border-radius:4px;margin:0 auto 10px;background:linear-gradient(90deg,#65e5ff,#ffe28a);opacity:.95}
 @media(max-width:480px){.login-about-bn p{font-size:12px;line-height:1.8}.login-brand-line{font-size:15px}}
 
+/* Keep the selected SmartPay page and its content visible */
+#main #homePage:not(.hidden),
+#main .page:not(.hidden) {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#main #homePage:not(.hidden) > .card,
+#main .page:not(.hidden) > .card {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#main #profilePage:not(.hidden) #profileLogoutBtn {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
 </style>
 </head>
 
@@ -1132,23 +1150,3 @@ window.addEventListener("load",restoreLoginSession);
 </script>
 </body>
 </html>
-
-
-/* Fix: keep the selected page content visible after navigation */
-#main #homePage:not(.hidden),
-#main .page:not(.hidden){
-  display:block !important;
-  visibility:visible !important;
-  opacity:1 !important;
-}
-#main #homePage:not(.hidden) > .card,
-#main .page:not(.hidden) > .card{
-  display:block !important;
-  visibility:visible !important;
-  opacity:1 !important;
-}
-#main #profilePage:not(.hidden) #profileLogoutBtn{
-  display:flex !important;
-  visibility:visible !important;
-  opacity:1 !important;
-}
